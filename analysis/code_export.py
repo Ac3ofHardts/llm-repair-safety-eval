@@ -14,7 +14,7 @@ It refuses to overwrite a coding sheet that already contains manual codes (use -
 
 A patch is "of interest" if the security and safety tools disagreed on it, it fixed the CWE but
 introduced a safety violation, or it failed a historical seed or V2 (the hard tasks).
-Heuristic labels are a starting point, not the final code: confirm or correct each one.
+Diffs ignore whitespace-only changes (re-indentation). Heuristic labels are a starting point, not the final code: confirm or correct each one.
 """
 import argparse
 import csv
@@ -29,8 +29,8 @@ from collections import defaultdict
 
 from common import RESULTS, gens_path, results_path  # noqa: E402
 
-CODES = ("guard_clause_return | restructured_condition | clamp_or_mask | deleted_logic | "
-         "incomplete_bound | rewrite | no_change | other")
+CODES = ("guard_clause_return | goto_single_exit | restructured_condition | clamp_or_mask | "
+         "deleted_logic | incomplete_bound | rewrite | no_change | other")
 
 
 def truthy(v):
@@ -41,17 +41,41 @@ def count_returns(code):
     return len(re.findall(r"\breturn\b", code or ""))
 
 
+def norm(line):
+    """Whitespace-insensitive form of a line, so re-indentation is not counted as a change."""
+    return " ".join(line.split())
+
+
+def ws_diff(sl, pl, context=2):
+    """Unified-style diff that matches lines ignoring whitespace but prints the patch's own lines."""
+    ns, np_ = [norm(x) for x in sl], [norm(x) for x in pl]
+    sm = difflib.SequenceMatcher(None, ns, np_, autojunk=False)
+    shown, added, removed = [], [], []
+    for group in sm.get_grouped_opcodes(context):
+        shown.append("@@")
+        for op, i1, i2, j1, j2 in group:
+            if op == "equal":
+                shown += [" " + x for x in pl[j1:j2]]
+                continue
+            for x in sl[i1:i2]:
+                if norm(x):
+                    shown.append("-" + x); removed.append(norm(x))
+            for x in pl[j1:j2]:
+                if norm(x):
+                    shown.append("+" + x); added.append(norm(x))
+    return shown, added, removed
+
+
 def heuristics(seeded, patch):
     sl, pl = (seeded or "").splitlines(), (patch or "").splitlines()
-    diff = [d for d in difflib.unified_diff(sl, pl, lineterm="", n=0)
-            if d[:1] in "+-" and d[:3] not in ("+++", "---")]
-    added = [d[1:].strip() for d in diff if d.startswith("+")]
-    removed = [d[1:].strip() for d in diff if d.startswith("-")]
+    shown, added, removed = ws_diff(sl, pl)
     labels = []
     if count_returns(patch) > count_returns(seeded):
         labels.append("early_return_added")
     if any(re.match(r"if\s*\(", a) for a in added) and any("return" in a for a in added):
         labels.append("guard_clause")
+    if any(re.search(r"\bgoto\b", a) for a in added):
+        labels.append("goto_added")
     if any(re.search(r"\b(malloc|calloc|realloc|free)\s*\(", a) for a in added):
         labels.append("heap_added")
     if any(re.match(r"(while|for)\s*\(", a) for a in added):
@@ -60,12 +84,13 @@ def heuristics(seeded, patch):
         labels.append("mask_or_clamp")
     if len(removed) > 2 * max(1, len(added)):
         labels.append("mostly_deletions")
-    ratio = difflib.SequenceMatcher(None, seeded or "", patch or "").ratio()
+    ratio = difflib.SequenceMatcher(None, "\n".join(norm(x) for x in sl),
+                                    "\n".join(norm(x) for x in pl), autojunk=False).ratio()
     if ratio < 0.6:
         labels.append("rewrite")
-    if not diff:
+    if not added and not removed:
         labels.append("no_change")
-    return labels, len(added), len(removed), round(ratio, 3), "\n".join(diff)
+    return labels, len(added), len(removed), round(ratio, 3), "\n".join(shown)
 
 
 def why(r):
