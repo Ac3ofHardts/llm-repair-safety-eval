@@ -20,6 +20,15 @@ paragraph summarizes this file.
 | Contamination wording | Synthetic tasks: 0/269 verbatim matches at temperature 0.2 but 4/269 at 0.8; a single restored check can match upstream without memorization, so the paper treats verbatim matches as weak evidence either way. |
 | Publishable IEEE conference version (`paper/main-ieee.tex`) | Same study and generated numbers, in 10pt conference format (8 pages + references). |
 
+## Milestone 3: qualitative coding (2026-12-04)
+
+| Decision | Reason |
+|---|---|
+| One human coder (Evan); the second coder of the 20-case agreement sample is an LLM (Claude) | Ben could not code in time. The author coded the sample before seeing any suggested codes; the LLM's codes for it were also assigned blind. The paper reports this as author-LLM agreement, not inter-rater agreement between authors. |
+| Remaining 105 cases: LLM-proposed codes, each reviewed by the author | Time. The paper states the procedure and how many suggestions the author changed (`coding-changed`). |
+| Codebook v2: codes describe mechanism only; `incomplete_bound` removed | Agreement on the sample was low (7/20, kappa 0.19), and 7 of the 13 disagreements were the author coding a guard clause's mechanism while the LLM coded it `incomplete_bound`. Whether a patch worked is already the `cwe_fixed` flag. Revised *after* seeing the disagreements, so kappa is reported for v1 and the v2 match rate is labeled as not independent. Secondary observations are `notes` tags (`wrong_target`, `bad_return_value`, `dropped_init`). |
+| Report two trigger-test artifacts found during coding; do not re-score | Every V2 patch counted as fixed at temperature 0.2 (9/13 at 0.8) fails the functional test (inconsistent rescaling puts the latitude in range by accident). V5 patches that bound the index but return `INVALID_ALTITUDE` are counted as not fixed. Re-scoring would change the definition of "fixed" after the fact; the paper reports both in Findings and Threats instead. |
+
 ## Milestone 2 (2026-11-03)
 
 | Decision | Reason |

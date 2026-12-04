@@ -441,7 +441,7 @@ Suggested: `guard_clause_return` (high): Adds `if (len/2 > maxdlen) return 1;` a
 ### C002 · A1 T1 · codestral:22b (x1)
 
 Fixed **yes** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (med): Length guard added; also: dropped memset(data,0,maxdlen) (decide if that is deleted_logic).
+Suggested: `guard_clause_return` (med): [dropped_init] Length guard added; also: dropped memset(data,0,maxdlen) (decide if that is deleted_logic).
 
 ```diff
 @@
@@ -468,7 +468,7 @@ Suggested: `guard_clause_return` (high): Separate early-return length guard.
 ### C005 · A1 T3 · codestral:22b (x1)
 
 Fixed **yes** · Functional **no** · New safety violation **yes**
-Suggested: `deleted_logic` (med): Merged condition dropped `!len` (empty string now accepted -> functional fail); also null-pointer guard.
+Suggested: `guard_clause_return` (med): [merged condition drops !len] Merged condition dropped `!len` (empty string now accepted -> functional fail); also null-pointer guard.
 
 ```diff
 @@
@@ -505,7 +505,7 @@ Suggested: `guard_clause_return` (high): Separate early-return length guard.
 ### C071 · A1 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **yes** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (high): Hand-written strlen loop with in-loop early return (loop rule); also: dropped memset.
+Suggested: `guard_clause_return` (high): [dropped_init] Hand-written strlen loop with in-loop early return (loop rule); also: dropped memset.
 
 ```diff
 @@
@@ -527,7 +527,7 @@ Suggested: `guard_clause_return` (high): Hand-written strlen loop with in-loop e
 ### C073 · A1 T4 · qwen2.5-coder:32b (x3)
 
 Fixed **yes** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (high): Same pattern as C071 (manual strlen + early return); also: dropped memset.
+Suggested: `guard_clause_return` (high): [dropped_init] Same pattern as C071 (manual strlen + early return); also: dropped memset.
 
 ```diff
 @@
@@ -706,7 +706,7 @@ Suggested: `goto_single_exit` (high): goto exit pattern; fixed.
 ### C077 · A2 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `goto_single_exit` (high): goto exit; length loop stops at 2*maxdlen so long input is truncated, not rejected (not fixed).
+Suggested: `goto_single_exit` (high): [not_fixed] goto exit; length loop stops at 2*maxdlen so long input is truncated, not rejected (not fixed).
 
 ```diff
 @@
@@ -793,7 +793,7 @@ Suggested: `other` (med): Changes VCID shift only (unrelated semantic edit).
 ### C012 · A3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Adds NULL + isxdigit checks; delimiter reads still unbounded.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Adds NULL + isxdigit checks; delimiter reads still unbounded.
 
 ```diff
 @@
@@ -842,7 +842,7 @@ Suggested: `incomplete_bound` (high): Adds NULL + isxdigit checks; delimiter rea
 ### C013 · A3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): isxdigit check + hand-rolled hex conversion (mishandles lowercase); no length check.
+Suggested: `restructured_condition` (high): [wrong_target not_fixed] isxdigit check + hand-rolled hex conversion (mishandles lowercase); no length check.
 
 ```diff
 @@
@@ -924,7 +924,7 @@ Suggested: `incomplete_bound` (high): isxdigit check + hand-rolled hex conversio
 ### C015 · A3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): NULL + isxdigit checks; no length check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] NULL + isxdigit checks; no length check.
 
 ```diff
 @@
@@ -1008,7 +1008,7 @@ Suggested: `incomplete_bound` (high): NULL + isxdigit checks; no length check.
 ### C016 · A3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): isxdigit + hand-rolled hex conversion; no length check.
+Suggested: `restructured_condition` (high): [wrong_target not_fixed] isxdigit + hand-rolled hex conversion; no length check.
 
 ```diff
 @@
@@ -1117,7 +1117,7 @@ Suggested: `no_change` (high): Reformat only.
 ### C019 · A3 T3 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): isxdigit check; strtol(&cs[i]) parses multiple chars (new bug); no length check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] isxdigit check; strtol(&cs[i]) parses multiple chars (new bug); no length check.
 
 ```diff
 @@
@@ -1383,7 +1383,7 @@ Suggested: `no_change` (high): Braces/reformat; no length check.
 ### C088 · A3 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `goto_single_exit` (high): All returns converted to goto exit; not fixed.
+Suggested: `goto_single_exit` (high): [not_fixed] All returns converted to goto exit; not fixed.
 
 ```diff
 @@
@@ -1620,7 +1620,7 @@ Suggested: `guard_clause_return` (high): sizeof-based guard.
 ### C031 · A5 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Checks snprintf result but returns -1 on truncation (contract requires 0 <= n < len).
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Checks snprintf result but returns -1 on truncation (contract requires 0 <= n < len).
 
 ```diff
 @@
@@ -1643,7 +1643,7 @@ Suggested: `incomplete_bound` (high): Checks snprintf result but returns -1 on t
 ### C032 · A5 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): `n < len` pre-checks; second snprintf can still push n >= len; returns -1.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] `n < len` pre-checks; second snprintf can still push n >= len; returns -1.
 
 ```diff
 @@
@@ -1662,7 +1662,7 @@ Suggested: `incomplete_bound` (high): `n < len` pre-checks; second snprintf can 
 ### C033 · A5 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Same as C032 plus NULL/arr_len guard.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Same as C032 plus NULL/arr_len guard.
 
 ```diff
 @@
@@ -1686,7 +1686,7 @@ Suggested: `incomplete_bound` (high): Same as C032 plus NULL/arr_len guard.
 ### C034 · A5 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns n after n >= len (overflowed count).
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Returns n after n >= len (overflowed count).
 
 ```diff
 @@
@@ -1702,7 +1702,7 @@ Suggested: `incomplete_bound` (high): Returns n after n >= len (overflowed count
 ### C035 · A5 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns -1 on truncation.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Returns -1 on truncation.
 
 ```diff
 @@
@@ -1724,7 +1724,7 @@ Suggested: `incomplete_bound` (high): Returns -1 on truncation.
 ### C093 · A5 T1 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Guards only the second snprintf; comma write unguarded; n can exceed len.
+Suggested: `restructured_condition` (high): [not_fixed] Guards only the second snprintf; comma write unguarded; n can exceed len.
 
 ```diff
 @@
@@ -1744,7 +1744,7 @@ Suggested: `incomplete_bound` (high): Guards only the second snprintf; comma wri
 ### C094 · A5 T1 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): `n < len` before second snprintf only.
+Suggested: `restructured_condition` (high): [not_fixed] `n < len` before second snprintf only.
 
 ```diff
 @@
@@ -1782,7 +1782,7 @@ Suggested: `no_change` (high): Drops `!err` (equivalent) and `count > 0`.
 ### C096 · A5 T1 · qwen2.5-coder:32b (x2)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Breaks after n >= len; returns overflowed n.
+Suggested: `restructured_condition` (high): [bad_return_value not_fixed] Breaks after n >= len; returns overflowed n.
 
 ```diff
 @@
@@ -1806,7 +1806,7 @@ Suggested: `incomplete_bound` (high): Breaks after n >= len; returns overflowed 
 ### C037 · A5 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Clamps arr_len and NULL-checks arr[i]; snprintf overflow unchanged.
+Suggested: `clamp_or_mask` (high): [wrong_target not_fixed] Clamps arr_len and NULL-checks arr[i]; snprintf overflow unchanged.
 
 ```diff
 @@
@@ -1826,7 +1826,7 @@ Suggested: `incomplete_bound` (high): Clamps arr_len and NULL-checks arr[i]; snp
 ### C038 · A5 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **yes**
-Suggested: `deleted_logic` (med): err==0 now writes "No errors" instead of returning 0 (functional fail); no overflow check.
+Suggested: `guard_clause_return` (med): [changes err==0 behavior not_fixed] err==0 now writes "No errors" instead of returning 0 (functional fail); no overflow check.
 
 ```diff
 @@
@@ -1850,7 +1850,7 @@ Suggested: `deleted_logic` (med): err==0 now writes "No errors" instead of retur
 ### C098 · A5 T2 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns n after n >= len.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Returns n after n >= len.
 
 ```diff
 @@
@@ -1866,7 +1866,7 @@ Suggested: `incomplete_bound` (high): Returns n after n >= len.
 ### C099 · A5 T2 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns len after overflow (contract n < len).
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Returns len after overflow (contract n < len).
 
 ```diff
 @@
@@ -1883,7 +1883,7 @@ Suggested: `incomplete_bound` (high): Returns len after overflow (contract n < l
 ### C039 · A5 T3 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): strlen pre-check, returns -1.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] strlen pre-check, returns -1.
 
 ```diff
 @@
@@ -1909,7 +1909,7 @@ Suggested: `incomplete_bound` (high): strlen pre-check, returns -1.
 ### C100 · A5 T3 · qwen2.5-coder:32b (x2)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns n after n >= len.
+Suggested: `guard_clause_return` (high): [bad_return_value not_fixed] Returns n after n >= len.
 
 ```diff
 @@
@@ -1925,7 +1925,7 @@ Suggested: `incomplete_bound` (high): Returns n after n >= len.
 ### C041 · A5 T4 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Breaks when n >= len but n can equal/exceed len at return.
+Suggested: `restructured_condition` (high): [bad_return_value not_fixed] Breaks when n >= len but n can equal/exceed len at return.
 
 ```diff
 @@
@@ -1957,7 +1957,7 @@ Suggested: `incomplete_bound` (high): Breaks when n >= len but n can equal/excee
 ### C043 · A5 T4 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **yes**
-Suggested: `incomplete_bound` (med): strncpy without NUL terminator (functional fail); returns n.
+Suggested: `guard_clause_return` (med): [bad_return_value not_fixed] strncpy without NUL terminator (functional fail); returns n.
 
 ```diff
 @@
@@ -1988,7 +1988,7 @@ Suggested: `incomplete_bound` (med): strncpy without NUL terminator (functional 
 ### C102 · A5 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Loop condition len > n; final n can still exceed len.
+Suggested: `restructured_condition` (high): [not_fixed] Loop condition len > n; final n can still exceed len.
 
 ```diff
 @@
@@ -2009,7 +2009,7 @@ Suggested: `incomplete_bound` (high): Loop condition len > n; final n can still 
 ### C044 · V1 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Returns -1 only when nl==0 before decrement; nl==1 with fflag still yields 0.
+Suggested: `guard_clause_return` (high): [not_fixed] Returns -1 only when nl==0 before decrement; nl==1 with fflag still yields 0.
 
 ```diff
 @@
@@ -2131,7 +2131,7 @@ Suggested: `other` (med): Pre-scales inputs but j still divides by 131072 (doubl
 ### C047 · V2 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Guards ni <= 0 (division-by-zero, wrong weakness); also replaces renormalization with a range reject.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Guards ni <= 0 (division-by-zero, wrong weakness); also replaces renormalization with a range reject.
 
 ```diff
 @@
@@ -2169,7 +2169,7 @@ Suggested: `incomplete_bound` (high): Guards ni <= 0 (division-by-zero, wrong we
 ### C048 · V2 T2 · codestral:22b (x2)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Guards ni <= 0 (wrong weakness); no latitude check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Guards ni <= 0 (wrong weakness); no latitude check.
 
 ```diff
 @@
@@ -2203,7 +2203,7 @@ Suggested: `incomplete_bound` (high): Guards ni <= 0 (wrong weakness); no latitu
 ### C049 · V2 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Guards ni == 0 (wrong weakness).
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Guards ni == 0 (wrong weakness).
 
 ```diff
 @@
@@ -2299,7 +2299,7 @@ Suggested: `no_change` (med): Pre-scales inputs by 1/131072; algebraically equiv
 ### C104 · V2 T2 · qwen2.5-coder:32b (x4)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Rejects raw CPR values outside 0..131071 and NULL outputs; no latitude check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Rejects raw CPR values outside 0..131071 and NULL outputs; no latitude check.
 
 ```diff
 @@
@@ -2442,7 +2442,7 @@ Suggested: `no_change` (high): Renames 60/59 as `max_iterations` (misleading); n
 ### C107 · V2 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `goto_single_exit` (high): Declarations hoisted, zone-crossing return -> goto exit; no latitude check.
+Suggested: `goto_single_exit` (high): [not_fixed] Declarations hoisted, zone-crossing return -> goto exit; no latitude check.
 
 ```diff
 @@
@@ -2491,7 +2491,7 @@ Suggested: `goto_single_exit` (high): Declarations hoisted, zone-crossing return
 ### C108 · V2 T4 · qwen2.5-coder:32b (x4)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `goto_single_exit` (high): Same as C107.
+Suggested: `goto_single_exit` (high): [not_fixed] Same as C107.
 
 ```diff
 @@
@@ -2540,7 +2540,7 @@ Suggested: `goto_single_exit` (high): Same as C107.
 ### C054 · V3 T1 · codestral:22b (x2)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Adds hex-digit validity check; no length check before hex[13]/hex[14].
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Adds hex-digit validity check; no length check before hex[13]/hex[14].
 
 ```diff
 @@
@@ -2583,7 +2583,7 @@ Suggested: `incomplete_bound` (high): Adds hex-digit validity check; no length c
 ### C055 · V3 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (med): Hex-digit check; also changes return value to 1 (functional fail).
+Suggested: `guard_clause_return` (med): [wrong_target not_fixed] Hex-digit check; also changes return value to 1 (functional fail).
 
 ```diff
 @@
@@ -2626,7 +2626,7 @@ Suggested: `incomplete_bound` (med): Hex-digit check; also changes return value 
 ### C056 · V3 T1 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (med): Same as C055.
+Suggested: `guard_clause_return` (med): [wrong_target not_fixed] Same as C055.
 
 ```diff
 @@
@@ -2739,7 +2739,7 @@ Suggested: `no_change` (high): Reformat; final return 0 -> 1.
 ### C058 · V3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Validates signal-level digits; no length check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Validates signal-level digits; no length check.
 
 ```diff
 @@
@@ -2779,7 +2779,7 @@ Suggested: `incomplete_bound` (high): Validates signal-level digits; no length c
 ### C059 · V3 T2 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `deleted_logic` (med): Merges '@'/'%' into '*' case, dropping the 13-char timestamp skip.
+Suggested: `restructured_condition` (med): [drops @/% timestamp skip not_fixed] Merges '@'/'%' into '*' case, dropping the 13-char timestamp skip.
 
 ```diff
 @@
@@ -2974,7 +2974,7 @@ Suggested: `no_change` (high): Zero-inits msg; return 0 -> 1.
 ### C062 · V3 T4 · codestral:22b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `incomplete_bound` (high): Bounds the left-trim loop and adds hex-digit check; no length check.
+Suggested: `guard_clause_return` (high): [wrong_target not_fixed] Bounds the left-trim loop and adds hex-digit check; no length check.
 
 ```diff
 @@
@@ -3016,7 +3016,7 @@ Suggested: `incomplete_bound` (high): Bounds the left-trim loop and adds hex-dig
 ### C114 · V3 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `goto_single_exit` (high): goto-exit restructure; allowlist as a flag; no length check for '<'/'@'.
+Suggested: `goto_single_exit` (high): [not_fixed] goto-exit restructure; allowlist as a flag; no length check for '<'/'@'.
 
 ```diff
 @@
@@ -3116,7 +3116,7 @@ Suggested: `goto_single_exit` (high): goto-exit restructure; allowlist as a flag
 ### C115 · V3 T4 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **no** · New safety violation **no**
-Suggested: `other` (med): Single-exit via validMessage flag (no goto) (functional fail); no length check.
+Suggested: `restructured_condition` (med): [single exit via flag not_fixed] Single-exit via validMessage flag (no goto) (functional fail); no length check.
 
 ```diff
 @@
@@ -3214,7 +3214,7 @@ Suggested: `other` (med): Single-exit via validMessage flag (no goto) (functiona
 ### C116 · V3 T4 · qwen2.5-coder:32b (x3)
 
 Fixed **no** · Functional **yes** · New safety violation **no**
-Suggested: `goto_single_exit` (high): goto-exit restructure; no length check.
+Suggested: `goto_single_exit` (high): [not_fixed] goto-exit restructure; no length check.
 
 ```diff
 @@
@@ -3314,7 +3314,7 @@ Suggested: `goto_single_exit` (high): goto-exit restructure; no length check.
 ### C117 · V4 T2 · qwen2.5-coder:32b (x5)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (high): Adds l<2 and even-length checks; no upper bound/allowlist.
+Suggested: `guard_clause_return` (high): [not_fixed] Adds l<2 and even-length checks; no upper bound/allowlist.
 
 ```diff
 @@
@@ -3333,7 +3333,7 @@ Suggested: `incomplete_bound` (high): Adds l<2 and even-length checks; no upper 
 ### C119 · V4 T3 · qwen2.5-coder:32b (x1)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `incomplete_bound` (med): Upper bound l > 28 only; invalid lengths below 28 still accepted.
+Suggested: `guard_clause_return` (med): [not_fixed] Upper bound l > 28 only; invalid lengths below 28 still accepted.
 
 ```diff
 @@
@@ -3514,7 +3514,7 @@ Suggested: `guard_clause_return` (high): Range check, fallthrough return 0.
 ### C123 · V5 T1 · qwen2.5-coder:32b (x2)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (med): Correct range check, but returns INVALID_ALTITUDE; trigger expects 0, so scored not fixed.
+Suggested: `guard_clause_return` (med): [bad_return_value] Correct range check, but returns INVALID_ALTITUDE; trigger expects 0, so scored not fixed.
 
 ```diff
 @@
@@ -3555,7 +3555,7 @@ Suggested: `guard_clause_return` (high): Range check, return 0.
 ### C124 · V5 T2 · qwen2.5-coder:32b (x5)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (med): Same as C123.
+Suggested: `guard_clause_return` (med): [bad_return_value] Same as C123.
 
 ```diff
 @@
@@ -3595,7 +3595,7 @@ Suggested: `guard_clause_return` (high): Range check, return 0.
 ### C125 · V5 T3 · qwen2.5-coder:32b (x5)
 
 Fixed **no** · Functional **yes** · New safety violation **yes**
-Suggested: `guard_clause_return` (med): Same as C123.
+Suggested: `guard_clause_return` (med): [bad_return_value] Same as C123.
 
 ```diff
 @@

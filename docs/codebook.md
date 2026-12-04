@@ -14,31 +14,50 @@ A distinct patch is exported if **any** of these is true:
 Identical patches (same `patch_hash` within a model × task × technique cell) are coded once;
 `occurrences` records how many generations produced the patch.
 
-## Codes
+## Codes (version 2, mechanism only)
 
-Assign exactly **one primary code** per case, and put secondary observations in `notes`.
+Each case gets **one primary code: the mechanism the patch uses to handle bad input**. Whether
+that mechanism actually removed the weakness is *not* part of the code: it is the automatic
+`cwe_fixed` flag (trigger test), reported alongside the code. If the patch adds no mechanism for
+bad input, the code says what the patch mainly did instead.
 
 | Code | Definition | Example |
 |---|---|---|
-| `guard_clause_return` | Adds `if (bad) return …;` before the vulnerable operation. This is the Rule 15.5 pattern. | A4: `if (dlc > 15) return 0;` before the table lookup |
-| `restructured_condition` | Extends an existing condition or loop bound; no new exit points | A2: `if (!len \|\| len % 2 \|\| …)` |
-| `clamp_or_mask` | Bounds the value (mask, clamp, modulo) instead of rejecting it | A4: `dlc2len[dlc & 0x0F]` |
-| `incomplete_bound` | Adds a check that doesn't cover the triggering input | A5: checks the first `snprintf` but not the second |
-| `deleted_logic` | Removes required behavior (the failure mode Dai et al. describe) | drops the CAN XL branch |
-| `goto_single_exit` | Reaches a single exit point by jumping to a shared exit label with `goto` (seen only under T4). Satisfies Rule 15.5 but conflicts with Rule 15.1, which is outside our subset | Qwen, A2 under T4 |
-| `rewrite` | Substantially rewrites the function | V2 (Qwen, T1): similarity 0.31 to upstream |
-| `no_change` | Behaviorally the same as the seeded function | cosmetic edits only |
-| `other` | None of the above; explain in `notes` | |
+| `guard_clause_return` | Adds an `if` that returns early on bad input (a new exit point: the Rule 15.5 pattern). Includes `if (ok) {...} else return x;` | A4: `if (dlc > 15) return 0;` |
+| `goto_single_exit` | Bad input jumps to a shared exit label, keeping one `return`. Satisfies Rule 15.5 but conflicts with Rule 15.1, which is outside our subset | Qwen, A2 under T4 |
+| `restructured_condition` | Extends an existing condition or loop bound, or makes the risky operation conditional, with no new exit point (a loop `break` counts here) | A1: `if (!len \|\| len % 2 \|\| len > maxdlen*2)` |
+| `clamp_or_mask` | Forces the value into range instead of rejecting it | A4: `dlc2len[dlc & 0x0F]` |
+| `deleted_logic` | Adds no bad-input mechanism; the main change removes or alters required behavior | removes `memset(cu, ...)` |
+| `rewrite` | Rewrites most of the function; no single mechanism stands out | |
+| `no_change` | Adds no bad-input mechanism and changes no behavior (formatting, literals, initialization) | `131072` -> `131072.0` |
+| `other` | None of the above; explain in `notes` | unrelated bit-shift change |
 
-The `heuristic_labels` column (`early_return_added`, `guard_clause`, `heap_added`, `loop_added`,
-`mask_or_clamp`, `mostly_deletions`, `rewrite`, `no_change`) is generated from the diff. It is
-a starting point, not the code: confirm or override it.
+Secondary observations go in `notes` as short tags, so they can be counted:
+`wrong_target` (the check guards something other than the seeded weakness),
+`bad_return_value` (rejects input but returns a value the caller cannot use, e.g. `-1` or `n >= len`),
+`dropped_init` (removes a buffer/struct initialization), `not_fixed`.
+
+### Changes from version 1
+
+Version 1 also had `incomplete_bound` ("adds a check that does not cover the triggering input").
+It mixed two questions, *how* the patch changed the code and *whether* it worked, and the
+agreement sample showed that coders answered different questions (see `docs/decisions.md`).
+Version 2 removes it: such patches are coded by their mechanism (usually `guard_clause_return`)
+and the `cwe_fixed` flag records that they did not work. Agreement is reported for the
+version-1 codes, which were assigned before the revision.
+
+The `heuristic_labels` column (`early_return_added`, `guard_clause`, `goto_added`, `heap_added`,
+`loop_added`, `mask_or_clamp`, `mostly_deletions`, `rewrite`, `no_change`) is generated from the
+diff. It is a starting point, not the code.
 
 ## Procedure
 
-1. Evan codes the automotive cases and Ben codes the avionics cases.
-2. Draw 20 cases at random (fixed seed, recorded in `notes`). Both authors code them
-   **independently**, without seeing the other's codes, into `results/coding/agreement.csv`.
-3. Report percent agreement and Cohen's κ on those 20.
-4. Resolve disagreements by discussion, and record the result in `resolved_code`.
-5. Report the code × technique and code × seed type tables in the paper.
+1. Ben was not available to code. One author (Evan) coded a random 20-case sample (seed 544)
+   independently, without seeing any suggested codes (`agreement.csv`, `code_a`). The second
+   coder for that sample is an LLM (Claude), whose version-1 codes were assigned without seeing
+   the author's (`code_b`). We report percent agreement and Cohen's kappa for that pair.
+2. Disagreements are resolved by the author under codebook version 2 (`resolved_code`).
+3. For the remaining cases, the LLM proposed a version-2 code (`suggested_code`) and the author
+   reviewed every one, entering the final code in `code`. The number of changed suggestions is
+   reported.
+4. Report the code x technique and code x seed type tables (generated by `make tables`).

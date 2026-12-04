@@ -75,6 +75,144 @@ def baseline_table(base):
         r"\end{table}", ""])
 
 
+CODE_ORDER = ["guard_clause_return", "goto_single_exit", "restructured_condition", "clamp_or_mask",
+              "deleted_logic", "rewrite", "no_change", "other"]
+CODE_NAMES = {"guard_clause_return": "Guard clause with return", "goto_single_exit": "goto to single exit",
+              "restructured_condition": "Restructured condition", "clamp_or_mask": "Clamp or mask",
+              "deleted_logic": "Deleted logic", "rewrite": "Rewrite", "no_change": "No security change",
+              "other": "Other"}
+TAGS = ("wrong_target", "bad_return_value", "dropped_init")
+
+
+def kappa(a, b):
+    from collections import Counter
+    n_ = len(a)
+    po = sum(x == y for x, y in zip(a, b)) / n_
+    ca, cb = Counter(a), Counter(b)
+    pe = sum(ca[k] * cb[k] for k in set(a) | set(b)) / n_ ** 2
+    return po, (po - pe) / (1 - pe) if pe < 1 else 1.0
+
+
+def coding_stats(tag, rows):
+    """Final qualitative codes and their statistics. Final code per case: the author's code in
+    coding_sheet.csv, else the resolved (or author's) code from the agreement sample, else the
+    LLM-suggested code (counted as unreviewed)."""
+    coding = RESULTS / "coding"
+    suffix = "" if tag == "base" else "_" + tag
+    sheet, agree_p = coding / f"coding_sheet{suffix}.csv", coding / f"agreement{suffix}.csv"
+    if not sheet.exists():
+        return {}, None
+    with open(sheet) as f:
+        cases = list(csv.DictReader(f))
+    agree = []
+    if agree_p.exists():
+        with open(agree_p) as f:
+            agree = [r for r in csv.DictReader(f) if (r.get("code_a") or "").strip()]
+    ag = {r["case"]: r for r in agree}
+    s, reviewed, changed = {}, 0, 0
+    for c in cases:
+        own = (c.get("code") or "").strip()
+        a = ag.get(c["case"])
+        if own:
+            c["final"], reviewed = own, reviewed + 1
+            changed += bool(c.get("suggested_code")) and own != c["suggested_code"]
+        elif a:
+            c["final"], reviewed = (a.get("resolved_code") or "").strip() or a["code_a"].strip(), reviewed + 1
+        else:
+            c["final"] = c.get("suggested_code") or "other"
+        c["n"] = int(c["occurrences"])
+        c["text"] = " ".join((c.get("notes") or "", c.get("suggested_note") or "",
+                              (a or {}).get("notes") or ""))
+    by_run = {}
+    for c in cases:
+        for rid in c["run_ids"].split():
+            by_run[rid] = c
+    seed = {r["run_id"]: r["seed_type"] for r in rows}
+    techs = sorted({c["technique"] for c in cases})
+    tot = sum(c["n"] for c in cases)
+    s.update({"coding-cases": len(cases), "coding-patches": tot, "coding-reviewed": reviewed,
+              "coding-unreviewed": len(cases) - reviewed, "coding-changed": changed})
+    if agree:
+        a_ = [r["code_a"].strip() for r in agree]
+        b_ = [r["code_b"].strip() for r in agree]
+        po, k = kappa(a_, b_)
+        s.update({"agree-n": len(agree), "agree-match": sum(x == y for x, y in zip(a_, b_)),
+                  "agree-pct": round(100 * po), "agree-kappa": f"{k:.2f}"})
+        if all(r.get("llm_v2") for r in agree):
+            s["agree-v2-match"] = sum(r["code_a"].strip() == r["llm_v2"].strip() for r in agree)
+        ib = sum(1 for x, y in zip(a_, b_) if x != y and "incomplete_bound" in (x, y))
+        s["agree-incomplete-disagree"] = ib
+    for code in CODE_ORDER:
+        sel = [c for c in cases if c["final"] == code]
+        s[f"code-{code}"] = sum(c["n"] for c in sel)
+        s[f"code-{code}-cases"] = len(sel)
+        for t in techs:
+            s[f"code-{code}-{t}"] = sum(c["n"] for c in sel if c["technique"] == t)
+    for t in techs:
+        s[f"coded-{t}"] = sum(c["n"] for c in cases if c["technique"] == t)
+    fbu = [c for c in cases if "fixed_but_unsafe" in c["reasons"]]
+    fbu_n = sum(c["n"] for c in fbu)
+    g = sum(c["n"] for c in fbu if c["final"] == "guard_clause_return")
+    s.update({"fbu-patches": fbu_n, "fbu-guard": g, "fbu-guard-pct": pct(g, fbu_n)})
+    unfixed = [c for c in cases if not truthy(c["cwe_fixed"])]
+    s["unfixed-coded"] = sum(c["n"] for c in unfixed)
+    s["unfixed-guard"] = sum(c["n"] for c in unfixed if c["final"] == "guard_clause_return")
+    for tg in TAGS:
+        s[f"tag-{tg}"] = sum(c["n"] for c in cases if tg in c["text"])
+    # code x technique x seed type table (patches)
+    body = []
+    for code in CODE_ORDER:
+        sel = [c for c in cases if c["final"] == code]
+        if not sel:
+            continue
+        cells = [str(sum(c["n"] for c in sel if c["technique"] == t)) for t in techs]
+        st = {"synthetic": 0, "historical": 0}
+        for c in sel:
+            for rid in c["run_ids"].split():
+                st[seed.get(rid, "synthetic")] += 1
+        fx = sum(c["n"] for c in sel if truthy(c["cwe_fixed"]))
+        body.append(f"        {CODE_NAMES[code]} & {' & '.join(cells)} & {st['synthetic']} & "
+                    f"{st['historical']} & {fx} & {sum(c['n'] for c in sel)} ({len(sel)}) \\\\")
+    cols = "|l|" + "c|" * len(techs) + "c|c|c|c|"
+    table = "\n".join([
+        r"\begin{table}[t]",
+        r"    \centering",
+        f"    \\caption{{Qualitative codes of the {len(cases)} distinct exported patches ({tot} patches). "
+        r"Cells count patches; the last column also gives distinct patches in parentheses}",
+        r"    \label{tab:codes}",
+        r"    \footnotesize",
+        r"    \resizebox{\linewidth}{!}{%",
+        f"    \\begin{{tabular}}{{{cols}}}",
+        r"        \hline",
+        "        \\textbf{Code} & " + " & ".join(f"\\textbf{{{t}}}" for t in techs)
+        + r" & \textbf{Synth.} & \textbf{Hist.} & \textbf{Fixed} & \textbf{All} \\",
+        r"        \hline", *body, r"        \hline",
+        r"    \end{tabular}}",
+        r"\end{table}", ""])
+    return s, table
+
+
+def oracle_stats(tag, rows):
+    """Measurement checks surfaced by the coding: V2 fixes that break decoding, and V5 patches
+    that bound the index but return INVALID_ALTITUDE (the trigger test expects 0)."""
+    s = {}
+    v2f = [r for r in rows if r["task"] == "V2" and truthy(r["cwe_fixed"])]
+    s["V2-fixed"] = len(v2f)
+    s["V2-fixed-nonfunctional"] = sum(1 for r in v2f if not truthy(r["functional_pass"]))
+    gpath = RESULTS / tag / "generations.jsonl"
+    if gpath.exists():
+        funcs = {}
+        with open(gpath) as f:
+            for line in f:
+                if line.strip():
+                    g = json.loads(line)
+                    funcs[g["run_id"]] = g.get("final_function") or ""
+        s["V5-invalid-altitude"] = sum(
+            1 for r in rows if r["task"] == "V5" and not truthy(r["cwe_fixed"])
+            and "INVALID_ALTITUDE" in funcs.get(r["run_id"], ""))
+    return s
+
+
 def technique_table(rows):
     by = defaultdict(list)
     for r in rows:
@@ -280,8 +418,9 @@ def stat_values(rows, base):
     return s
 
 
-def macros(rows, base, extra=None):
+def macros(rows, base, extra=None, more=None):
     s = stat_values(rows, base)
+    s.update(more or {})
     for prefix, vals in (extra or {}).items():
         s.update({f"{prefix}-{k}": v for k, v in vals.items()})
     lines = [r"\makeatletter"]
@@ -421,7 +560,14 @@ def main():
         files["robustness.tex"] = robustness_table(stat_values(rows, base), extra[args.robust_tag],
                                                    "Temp.\\ 0.2" if args.tag == "base" else args.tag,
                                                    "Temp.\\ 0.8" if args.robust_tag == "t08" else args.robust_tag)
-    files["macros.tex"] = macros(rows, base, extra)
+    more = oracle_stats(args.tag, rows)
+    cstats, ctable = coding_stats(args.tag, rows)
+    more.update(cstats)
+    if ctable:
+        files["codes.tex"] = ctable
+    if extra.get(args.robust_tag) is not None:
+        extra[args.robust_tag].update(oracle_stats(args.robust_tag, load_rows(args.robust_tag)))
+    files["macros.tex"] = macros(rows, base, extra, more)
     if base:
         files["baseline.tex"] = baseline_table(base)
     for name, body in files.items():
