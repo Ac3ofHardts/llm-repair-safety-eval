@@ -15,6 +15,10 @@ paragraph summarizes this file.
 | Cppcheck `--max-configs=1` | `net_io.c` analysis took 35 s vs 3 s; all 10 baselines were identical both ways. |
 | Re-score all M2 generations with the M3 harness | Every row in `results/base/` then uses the same analysis setup. M2 numbers stay frozen in `results/archive/m2/`. |
 | Repository restructure (`benchmark/`, `analysis/`, `paper/`, `docs/`, per-tag results) | One repo reproduces the whole paper; tables are generated, never hand-typed. |
+| Report `goto`-based restructuring separately instead of adding Rule 15.1 to the subset | Found after the runs: Qwen used `goto` in 15 T4 patches (9 at temperature 0.8) and never under T1–T3. Changing the definition of "safety violation" after seeing the results would be post hoc, so the counted subset stays fixed and `goto` counts are reported alongside it (`make_tables.py`: `*-goto*` macros). *Pending author confirmation.* |
+| Add a `goto_single_exit` code to the codebook | Needed for the case above; the original codebook had no code for it. |
+| Contamination wording | Synthetic tasks: 0/269 verbatim matches at temperature 0.2 but 4/269 at 0.8; a single restored check can match upstream without memorization, so the paper treats verbatim matches as weak evidence either way. |
+| Publishable IEEE conference version (`paper/main-ieee.tex`) | Same study and generated numbers, in 10pt conference format (8 pages + references). |
 
 ## Milestone 2 (2026-11-03)
 

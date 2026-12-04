@@ -225,6 +225,11 @@ def stat_values(rows, base):
                 s[f"{pre}-goto-fixed"] = n(g, "cwe_fixed")
                 cell = [r for r in rows if r["technique"] == tech and (who is None or r["model"] == who)]
                 s[f"{pre}-safety-with-goto"] = n(cell, "safety_violation_introduced") + s[f"{pre}-goto-safe"]
+    for seed in {r["seed_type"] for r in rows}:
+        se = [r for r in ext if r["seed_type"] == seed]
+        s[f"{seed}-verbatim"] = n(se, "verbatim_upstream")
+        s[f"{seed}-extracted"] = len(se)
+    s["verbatim"] = n(ext, "verbatim_upstream")
     t3 = [r for r in rows if r["technique"] == "T3"]
     s["T3-feedback"] = sum(int(r.get("n_calls") or 0) > 1 for r in t3)
     s["T3-n"] = len(t3)
@@ -287,6 +292,45 @@ def macros(rows, base, extra=None):
               r"\providecommand{\stat}[1]{\ifcsname stat@#1\endcsname\csname stat@#1\endcsname"
               r"\else\textcolor{red}{?#1?}\fi}", ""]
     return "\n".join(lines)
+
+
+def technique_figure(a, b, label_a, label_b):
+    """Grouped bar chart: CWE fixed / safety violation / joint success per technique,
+    solid = first tag, hatched-light = second tag. Values are percentages of patches."""
+    techs = [t for t in ("T1", "T2", "T3", "T4") if f"{t}-n" in a]
+
+    def coords(vals, key):
+        return " ".join(f"({t},{round(100 * vals[f'{t}-{key}'] / vals[f'{t}-n'])})"
+                        for t in techs if f"{t}-{key}" in vals)
+
+    series = [("fixed", "CWE fixed", "black!75"), ("safety", "Safety violation", "black!45"),
+              ("joint", "Joint success", "black!15")]
+    plots, width = [], 4.2   # bar width in pt; six bars per technique, explicit offsets
+    for i, (key, name, color) in enumerate(series):   # pairs: solid = first tag, hatched = second
+        for j, (vals, extra) in enumerate(((a, ""), (b, ", postaction={pattern=north east lines}, forget plot"))):
+            shift = round((2 * i + j - 2.5) * width + (i - 1) * 1.5, 1)   # small gap between metrics
+            plots.append(f"\\addplot[fill={color}, draw=black, bar shift={shift}pt{extra}] "
+                         f"coordinates {{{coords(vals, key)}}};")
+    return "\n".join([
+        r"\begin{figure}[t]",
+        r"\centering",
+        r"\begin{tikzpicture}",
+        r"\begin{axis}[",
+        r"    width=\columnwidth, height=4.6cm, ybar, bar width=4.2pt,",
+        r"    ymin=0, ymax=70, ylabel={\% of patches}, ylabel style={font=\footnotesize},",
+        r"    symbolic x coords={" + ",".join(techs) + "}, xtick=data, enlarge x limits=0.15,",
+        r"    tick label style={font=\footnotesize},",
+        r"    legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=3, draw=none},",
+        r"    legend image code/.code={\draw[#1] (0cm,-0.1cm) rectangle (0.2cm,0.1cm);},",
+        r"]",
+        *plots,
+        r"\legend{" + ",".join(name for _, name, _ in series) + "}",
+        r"\end{axis}",
+        r"\end{tikzpicture}",
+        f"\\caption{{CWE fixed, safety violation introduced, and joint success by technique. In each pair, "
+        f"the solid bar is {label_a} and the hatched bar is {label_b}; $n=100$ patches per bar.}}",
+        r"\label{fig:technique}",
+        r"\end{figure}", ""])
 
 
 ROBUST_ROWS = [
@@ -370,6 +414,10 @@ def main():
         rbase = RESULTS / args.robust_tag / "baselines.json"
         rb = json.loads(rbase.read_text()) if rbase.exists() else {}
         extra[args.robust_tag] = stat_values(rrows, rb)
+        files["technique_figure.tex"] = technique_figure(
+            stat_values(rows, base), extra[args.robust_tag],
+            "temperature 0.2" if args.tag == "base" else args.tag,
+            "temperature 0.8" if args.robust_tag == "t08" else args.robust_tag)
         files["robustness.tex"] = robustness_table(stat_values(rows, base), extra[args.robust_tag],
                                                    "Temp.\\ 0.2" if args.tag == "base" else args.tag,
                                                    "Temp.\\ 0.8" if args.robust_tag == "t08" else args.robust_tag)

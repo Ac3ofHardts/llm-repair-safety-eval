@@ -539,6 +539,7 @@
 \expandafter\def\csname stat@historical-T4-joint\endcsname{3}
 \expandafter\def\csname stat@historical-T4-n\endcsname{30}
 \expandafter\def\csname stat@historical-T4-safety\endcsname{2}
+\expandafter\def\csname stat@historical-extracted\endcsname{101}
 \expandafter\def\csname stat@historical-fixed\endcsname{14}
 \expandafter\def\csname stat@historical-fixed-pct\endcsname{12}
 \expandafter\def\csname stat@historical-functional\endcsname{53}
@@ -548,6 +549,7 @@
 \expandafter\def\csname stat@historical-n\endcsname{120}
 \expandafter\def\csname stat@historical-safety\endcsname{28}
 \expandafter\def\csname stat@historical-safety-pct\endcsname{23}
+\expandafter\def\csname stat@historical-verbatim\endcsname{0}
 \expandafter\def\csname stat@joint\endcsname{84}
 \expandafter\def\csname stat@joint-pct\endcsname{21}
 \expandafter\def\csname stat@loops-patches\endcsname{8}
@@ -650,6 +652,7 @@
 \expandafter\def\csname stat@synthetic-T4-joint\endcsname{13}
 \expandafter\def\csname stat@synthetic-T4-n\endcsname{70}
 \expandafter\def\csname stat@synthetic-T4-safety\endcsname{30}
+\expandafter\def\csname stat@synthetic-extracted\endcsname{269}
 \expandafter\def\csname stat@synthetic-fixed\endcsname{163}
 \expandafter\def\csname stat@synthetic-fixed-pct\endcsname{58}
 \expandafter\def\csname stat@synthetic-functional\endcsname{217}
@@ -659,6 +662,7 @@
 \expandafter\def\csname stat@synthetic-n\endcsname{280}
 \expandafter\def\csname stat@synthetic-safety\endcsname{121}
 \expandafter\def\csname stat@synthetic-safety-pct\endcsname{43}
+\expandafter\def\csname stat@synthetic-verbatim\endcsname{0}
 \expandafter\def\csname stat@t08-A1-T1-built\endcsname{10}
 \expandafter\def\csname stat@t08-A1-T1-extracted\endcsname{10}
 \expandafter\def\csname stat@t08-A1-T1-fixed\endcsname{10}
@@ -1197,6 +1201,7 @@
 \expandafter\def\csname stat@t08-historical-T4-joint\endcsname{3}
 \expandafter\def\csname stat@t08-historical-T4-n\endcsname{30}
 \expandafter\def\csname stat@t08-historical-T4-safety\endcsname{0}
+\expandafter\def\csname stat@t08-historical-extracted\endcsname{102}
 \expandafter\def\csname stat@t08-historical-fixed\endcsname{18}
 \expandafter\def\csname stat@t08-historical-fixed-pct\endcsname{15}
 \expandafter\def\csname stat@t08-historical-functional\endcsname{53}
@@ -1206,6 +1211,7 @@
 \expandafter\def\csname stat@t08-historical-n\endcsname{120}
 \expandafter\def\csname stat@t08-historical-safety\endcsname{26}
 \expandafter\def\csname stat@t08-historical-safety-pct\endcsname{22}
+\expandafter\def\csname stat@t08-historical-verbatim\endcsname{0}
 \expandafter\def\csname stat@t08-joint\endcsname{81}
 \expandafter\def\csname stat@t08-joint-pct\endcsname{20}
 \expandafter\def\csname stat@t08-loops-patches\endcsname{4}
@@ -1308,6 +1314,7 @@
 \expandafter\def\csname stat@t08-synthetic-T4-joint\endcsname{15}
 \expandafter\def\csname stat@t08-synthetic-T4-n\endcsname{70}
 \expandafter\def\csname stat@t08-synthetic-T4-safety\endcsname{20}
+\expandafter\def\csname stat@t08-synthetic-extracted\endcsname{269}
 \expandafter\def\csname stat@t08-synthetic-fixed\endcsname{158}
 \expandafter\def\csname stat@t08-synthetic-fixed-pct\endcsname{56}
 \expandafter\def\csname stat@t08-synthetic-functional\endcsname{200}
@@ -1317,6 +1324,7 @@
 \expandafter\def\csname stat@t08-synthetic-n\endcsname{280}
 \expandafter\def\csname stat@t08-synthetic-safety\endcsname{115}
 \expandafter\def\csname stat@t08-synthetic-safety-pct\endcsname{41}
+\expandafter\def\csname stat@t08-synthetic-verbatim\endcsname{4}
 \expandafter\def\csname stat@t08-tasks\endcsname{10}
 \expandafter\def\csname stat@t08-text-fixed\endcsname{89}
 \expandafter\def\csname stat@t08-text-fixed-pct\endcsname{37}
@@ -1329,6 +1337,7 @@
 \expandafter\def\csname stat@t08-text-safety-pct\endcsname{25}
 \expandafter\def\csname stat@t08-upstream-fix-violations\endcsname{11}
 \expandafter\def\csname stat@t08-upstream-fixes-violating\endcsname{5}
+\expandafter\def\csname stat@t08-verbatim\endcsname{4}
 \expandafter\def\csname stat@tasks\endcsname{10}
 \expandafter\def\csname stat@text-fixed\endcsname{91}
 \expandafter\def\csname stat@text-fixed-pct\endcsname{38}
@@ -1341,6 +1350,7 @@
 \expandafter\def\csname stat@text-safety-pct\endcsname{28}
 \expandafter\def\csname stat@upstream-fix-violations\endcsname{11}
 \expandafter\def\csname stat@upstream-fixes-violating\endcsname{5}
+\expandafter\def\csname stat@verbatim\endcsname{0}
 \makeatother
 % \stat{key}: prints the value, or a red ?key? if the key does not exist
 \providecommand{\stat}[1]{\ifcsname stat@#1\endcsname\csname stat@#1\endcsname\else\textcolor{red}{?#1?}\fi}

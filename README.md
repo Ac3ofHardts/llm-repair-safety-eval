@@ -15,8 +15,10 @@ outputs and scores, and the paper source.
   MISRA violation**, almost all of them Rule 15.5 (single point of exit).
 - Asking for a security fix (vs. a plain review) didn't increase fixes (48 vs 40 of 100) but **roughly
   doubled safety violations** (51 vs 26 of 100). This replicated at temperature 0.8.
-- **Stating the MISRA requirements** (T4) reduced violations (51 → 32 of 100; 52 → 20 at temperature 0.8),
-  robustly for Qwen but not for Codestral, and **did not increase fully acceptable patches**.
+- **Stating the MISRA requirements** (T4) reduced counted violations (51 → 32 of 100; 52 → 20 at temperature 0.8),
+  for Qwen but not Codestral, and **did not increase fully acceptable patches**. Part of Qwen's reduction
+  came from restructuring code around `goto` (15 patches, only under T4), which the rule subset doesn't count
+  (MISRA Rule 15.1); counting it, Qwen's T4 violations are 23 vs 27 under T2 at temperature 0.2.
 - The static security analyzers reported **nothing specific to any seeded weakness**. They disagreed with
   the safety checker on 41% of patches, almost always accepting a patch the safety checker rejected.
 - Weaknesses taken from **real upstream fixes** were repaired far less often than synthetic ones (12% vs 58%).
