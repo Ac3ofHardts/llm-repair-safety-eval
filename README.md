@@ -78,7 +78,7 @@ Bold = historical seed (restores a real upstream bug). Details: `benchmark/READM
 | Tag | What | Paper |
 |---|---|---|
 | `m2` | 7 tasks, T1–T3, 210 patches | `paper/milestones/m2/` |
-| `m3-final` | 10 tasks, T1–T4, temperature robustness, qualitative coding | `paper/main.tex` |
+| `m3-final` | 10 tasks, T1–T4, temperature robustness, qualitative coding | `paper/milestones/m3/` (submitted); `paper/main.tex` (source) |
 
 The proposal and Milestone 1 draft are in `paper/milestones/m1/`. Every design change since
 the proposal is logged in `docs/decisions.md`.

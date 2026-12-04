@@ -18,3 +18,5 @@ keywords:
   - MISRA C
   - automotive security
   - avionics security
+version: "m3-final"
+date-released: 2026-12-04
