@@ -48,3 +48,6 @@ nohup.out
 Thumbs.db
 .obsidian/
 results/smoke/
+
+# Office lock files
+~$*
