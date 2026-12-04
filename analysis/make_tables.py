@@ -19,6 +19,7 @@ experiment and `make tables` updates the paper without hand-copying.
 import argparse
 import csv
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -212,6 +213,18 @@ def stat_values(rows, base):
         me = [r for r in ext if r["model"] == m]
         s[f"{SHORT_MODEL.get(m, m)}-distinct"] = len([r for r in d if r["model"] == m])
         s[f"{SHORT_MODEL.get(m, m)}-extracted"] = len(me)
+    # goto-based restructuring (MISRA C:2012 Rule 15.1 advises against goto; not in our subset)
+    if rows and "uses_goto" in rows[0]:
+        for tech in sorted({r["technique"] for r in rows}):
+            for who in (None, *sorted({r["model"] for r in rows})):
+                g = [r for r in rows if r["technique"] == tech and r["uses_goto"]
+                     and (who is None or r["model"] == who)]
+                pre = tech if who is None else f"{SHORT_MODEL.get(who, who)}-{tech}"
+                s[f"{pre}-goto"] = len(g)
+                s[f"{pre}-goto-safe"] = sum(not truthy(r["safety_violation_introduced"]) for r in g)
+                s[f"{pre}-goto-fixed"] = n(g, "cwe_fixed")
+                cell = [r for r in rows if r["technique"] == tech and (who is None or r["model"] == who)]
+                s[f"{pre}-safety-with-goto"] = n(cell, "safety_violation_introduced") + s[f"{pre}-goto-safe"]
     t3 = [r for r in rows if r["technique"] == "T3"]
     s["T3-feedback"] = sum(int(r.get("n_calls") or 0) > 1 for r in t3)
     s["T3-n"] = len(t3)
@@ -313,6 +326,26 @@ def robustness_table(a, b, label_a, label_b):
         r"\end{table}", ""])
 
 
+GOTO = re.compile(r"\bgoto\b")
+
+
+def load_rows(tag):
+    """results.csv rows for a tag, with a uses_goto flag taken from generations.jsonl."""
+    with open(RESULTS / tag / "results.csv") as f:
+        rows = [r for r in csv.DictReader(f) if r["model"] not in EXCLUDE_MODELS]
+    gpath = RESULTS / tag / "generations.jsonl"
+    if gpath.exists():
+        funcs = {}
+        with open(gpath) as f:
+            for line in f:
+                if line.strip():
+                    g = json.loads(line)
+                    funcs[g["run_id"]] = g.get("final_function") or ""
+        for r in rows:
+            r["uses_goto"] = bool(GOTO.search(funcs.get(r["run_id"], "")))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="base")
@@ -323,8 +356,7 @@ def main():
     src = RESULTS / args.tag
     if not (src / "results.csv").exists():
         raise SystemExit(f"{src}/results.csv not found; run eval.py --tag {args.tag} first")
-    with open(src / "results.csv") as f:
-        rows = [r for r in csv.DictReader(f) if r["model"] not in EXCLUDE_MODELS]
+    rows = load_rows(args.tag)
     base = json.loads((src / "baselines.json").read_text()) if (src / "baselines.json").exists() else {}
     cfg = load_config()
     out = Path(args.out)
@@ -334,8 +366,7 @@ def main():
     files = {"technique.tex": technique_table(rows), "model.tex": model_table(rows),
              "task.tex": task_table(rows, cfg)}
     if args.robust_tag and args.robust_tag != args.tag and rsrc.exists():
-        with open(rsrc) as f:
-            rrows = [r for r in csv.DictReader(f) if r["model"] not in EXCLUDE_MODELS]
+        rrows = load_rows(args.robust_tag)
         rbase = RESULTS / args.robust_tag / "baselines.json"
         rb = json.loads(rbase.read_text()) if rbase.exists() else {}
         extra[args.robust_tag] = stat_values(rrows, rb)
