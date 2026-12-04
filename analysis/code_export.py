@@ -14,7 +14,7 @@ It refuses to overwrite a coding sheet that already contains manual codes (use -
 
 A patch is "of interest" if the security and safety tools disagreed on it, it fixed the CWE but
 introduced a safety violation, or it failed a historical seed or V2 (the hard tasks).
-Diffs ignore whitespace-only changes (re-indentation). Heuristic labels are a starting point, not the final code: confirm or correct each one.
+Diffs ignore formatting, comments, and braces. Heuristic labels are a starting point, not the final code: confirm or correct each one.
 """
 import argparse
 import csv
@@ -42,27 +42,32 @@ def count_returns(code):
 
 
 def norm(line):
-    """Whitespace-insensitive form of a line, so re-indentation is not counted as a change."""
-    return " ".join(line.split())
+    """Comparison key for a line: ignores whitespace, comments, braces, and `return (x)` vs
+    `return x`, so reformatting and comment edits do not show up as changes."""
+    line = re.sub(r"//.*$", "", line)
+    line = re.sub(r"/\*.*?\*/", "", line)
+    line = line.replace("{", "").replace("}", "")
+    line = re.sub(r"\breturn\s*\((.*)\)\s*;", r"return \1;", line)
+    line = " ".join(line.split())
+    return "" if line.startswith(("/*", "*")) else line
 
 
-def ws_diff(sl, pl, context=2):
-    """Unified-style diff that matches lines ignoring whitespace but prints the patch's own lines."""
-    ns, np_ = [norm(x) for x in sl], [norm(x) for x in pl]
-    sm = difflib.SequenceMatcher(None, ns, np_, autojunk=False)
+def ws_diff(sl, pl, context=1):
+    """Diff that ignores formatting and comments, printing the patch's own lines."""
+    s = [(x, norm(x)) for x in sl if norm(x)]
+    p = [(x, norm(x)) for x in pl if norm(x)]
+    sm = difflib.SequenceMatcher(None, [k for _, k in s], [k for _, k in p], autojunk=False)
     shown, added, removed = [], [], []
     for group in sm.get_grouped_opcodes(context):
         shown.append("@@")
         for op, i1, i2, j1, j2 in group:
             if op == "equal":
-                shown += [" " + x for x in pl[j1:j2]]
+                shown += [" " + x for x, _ in p[j1:j2]]
                 continue
-            for x in sl[i1:i2]:
-                if norm(x):
-                    shown.append("-" + x); removed.append(norm(x))
-            for x in pl[j1:j2]:
-                if norm(x):
-                    shown.append("+" + x); added.append(norm(x))
+            shown += ["-" + x for x, _ in s[i1:i2]]
+            shown += ["+" + x for x, _ in p[j1:j2]]
+            removed += [k for _, k in s[i1:i2]]
+            added += [k for _, k in p[j1:j2]]
     return shown, added, removed
 
 
@@ -84,8 +89,8 @@ def heuristics(seeded, patch):
         labels.append("mask_or_clamp")
     if len(removed) > 2 * max(1, len(added)):
         labels.append("mostly_deletions")
-    ratio = difflib.SequenceMatcher(None, "\n".join(norm(x) for x in sl),
-                                    "\n".join(norm(x) for x in pl), autojunk=False).ratio()
+    ratio = difflib.SequenceMatcher(None, "\n".join(k for k in map(norm, sl) if k),
+                                    "\n".join(k for k in map(norm, pl) if k), autojunk=False).ratio()
     if ratio < 0.6:
         labels.append("rewrite")
     if not added and not removed:
@@ -134,30 +139,67 @@ def main():
         if why(r):
             groups[(r["model"], r["task"], r["technique"], r.get("patch_hash") or r["run_id"])].append(r)
 
-    out_rows, md = [], ["# Qualitative coding cases", "",
-                        f"Codes: `{CODES}`", ""]
+    # keep suggestions from a previous export (codes are never carried over; see --force)
+    prev = {}
+    if sheet.exists():
+        with open(sheet) as f:
+            prev = {r["case"]: r for r in csv.DictReader(f)}
+    agree_path = coding / f"agreement{suffix}.csv"
+    agree = set()
+    if agree_path.exists():
+        with open(agree_path) as f:
+            agree = {r["case"] for r in csv.DictReader(f)}
+
+    out_rows, diffs = [], {}
     for i, ((model, task, tech, h), rs) in enumerate(sorted(groups.items()), 1):
         r = rs[0]
         g = gens.get(r["run_id"], {})
         labels, n_add, n_rem, ratio, diff = heuristics(g.get("seeded_function"), g.get("final_function"))
         case = f"C{i:03d}"
+        old = prev.get(case, {})
+        diffs[case] = diff
         out_rows.append({
-            "case": case, "model": model, "task": task, "technique": tech,
-            "occurrences": len(rs), "run_ids": " ".join(x["run_id"] for x in rs),
-            "reasons": " ".join(why(r)), "cwe_fixed": r["cwe_fixed"],
+            "case": case, "task": task, "technique": tech, "model": model,
+            "occurrences": len(rs), "cwe_fixed": r["cwe_fixed"],
             "functional_pass": r["functional_pass"],
             "safety_violation_introduced": r["safety_violation_introduced"],
+            "suggested_code": old.get("suggested_code", ""),
+            "suggested_conf": old.get("suggested_conf", ""),
+            "code": "", "notes": "",
+            "suggested_note": old.get("suggested_note", ""),
+            "heuristic_labels": " ".join(labels), "reasons": " ".join(why(r)),
             "trigger_sanitizer": r["trigger_sanitizer"], "lines_added": n_add,
             "lines_removed": n_rem, "similarity_to_seeded": ratio,
-            "heuristic_labels": " ".join(labels), "code": "", "notes": ""})
-        md += [f"## {case}: {task} {tech} {model} (x{len(rs)})", "",
-               f"- Reasons: {' '.join(why(r))}",
-               f"- Fixed: {r['cwe_fixed']} | Functional: {r['functional_pass']} | "
-               f"Safety violation: {r['safety_violation_introduced']} | "
-               f"Sanitizer on trigger: {r['trigger_sanitizer']}",
-               f"- Heuristic labels: {' '.join(labels) or '(none)'}",
-               "- Code: ", "- Notes: ", "", "```diff", diff or "(identical to seeded function)",
-               "```", ""]
+            "run_ids": " ".join(x["run_id"] for x in rs)})
+
+    def yn(v):
+        return "yes" if truthy(v) else "no"
+
+    def block(r, blind=False):
+        out = [f"### {r['case']} · {r['task']} {r['technique']} · {r['model']} (x{r['occurrences']})", "",
+               f"Fixed **{yn(r['cwe_fixed'])}** · Functional **{yn(r['functional_pass'])}** · "
+               f"New safety violation **{yn(r['safety_violation_introduced'])}**"]
+        if not blind and r["suggested_code"]:
+            out.append(f"Suggested: `{r['suggested_code']}` ({r['suggested_conf']}): {r['suggested_note']}")
+        out += ["", "```diff", diffs[r["case"]] or "(no change after ignoring formatting and comments)",
+                "```", ""]
+        return out
+
+    order = sorted(out_rows, key=lambda r: (r["task"], r["technique"], r["model"], r["case"]))
+    md = ["# Qualitative coding cases", "",
+          "Diffs are against the seeded function and ignore formatting, comments, and braces. "
+          "`-` = seeded, `+` = model, unprefixed = unchanged context. Full patches: "
+          "`results/<tag>/patches/`. Codes: `docs/codebook.md`.", "",
+          f"Codes: `{CODES}`", ""]
+    sections = [("Agreement sample: both authors code these first, independently (no suggestions)",
+                 [r for r in order if r["case"] in agree], True),
+                ("Automotive (A1-A5): Evan", [r for r in order if r["case"] not in agree and r["task"][0] == "A"], False),
+                ("Avionics (V1-V5): Ben", [r for r in order if r["case"] not in agree and r["task"][0] == "V"], False)]
+    for title, rs, blind in sections:
+        if rs:
+            md += [f"## {title} ({len(rs)})", ""]
+            for r in rs:
+                md += block(r, blind)
 
     if not out_rows:
         raise SystemExit("no cases of interest")

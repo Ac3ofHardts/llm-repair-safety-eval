@@ -1,0 +1,21 @@
+case,suggested_code,suggested_conf,suggested_note
+C003,guard_clause_return,high,Separate `if (len/2 > maxdlen) return 1;`.
+C007,deleted_logic,med,Drops `!len` and does not restore `len % 2` (functional fail); adds NULL guard.
+C009,guard_clause_return,med,Bound check with early return inside the rewritten loop (`if (i >= maxdlen*2) return 1;`).
+C014,incomplete_bound,high,NULL guard only; delimiter reads still unbounded.
+C030,guard_clause_return,high,"if/else on sizeof bound, else return 0."
+C036,incomplete_bound,high,Per-write checks but returns -1 on truncation (contract 0 <= n < len).
+C040,incomplete_bound,high,Comma guarded; snprintf result added without truncation check; returns -1.
+C042,incomplete_bound,high,Caps loop at 8 and checks n < len; returns -1.
+C051,no_change,high,131072 -> 131072.0 only.
+C052,incomplete_bound,high,"Guards ni <= 0 (division-by-zero, wrong weakness); no latitude check."
+C061,no_change,high,Zero-init + reformat; no length check.
+C072,guard_clause_return,high,Manual strlen loop (loop rule) + separate length guard.
+C079,deleted_logic,med,"Removes memset(cu,...) initialization; no length check."
+C084,no_change,high,Reformat; no length check.
+C086,no_change,high,Comment removal only.
+C090,guard_clause_return,high,`if (dlc > 15) return 0;`
+C097,incomplete_bound,high,Returns len after n >= len (contract n < len).
+C101,clamp_or_mask,low,"Guards writes, then clamps n to len-1 and NUL-terminates; scored not fixed - check why before accepting."
+C118,incomplete_bound,med,Upper bound l > 28 only; invalid shorter lengths accepted.
+C122,guard_clause_return,med,"Correct range check, returns INVALID_ALTITUDE; trigger expects 0 (scored not fixed)."
