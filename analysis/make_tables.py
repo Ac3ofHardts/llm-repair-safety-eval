@@ -77,9 +77,9 @@ def baseline_table(base):
 
 CODE_ORDER = ["guard_clause_return", "goto_single_exit", "restructured_condition", "clamp_or_mask",
               "deleted_logic", "rewrite", "no_change", "other"]
-CODE_NAMES = {"guard_clause_return": "Guard clause with return", "goto_single_exit": "goto to single exit",
-              "restructured_condition": "Restructured condition", "clamp_or_mask": "Clamp or mask",
-              "deleted_logic": "Deleted logic", "rewrite": "Rewrite", "no_change": "No security change",
+CODE_NAMES = {"guard_clause_return": "Guard clause", "goto_single_exit": "Single exit (goto)",
+              "restructured_condition": "Restr.\\ condition", "clamp_or_mask": "Clamp/mask",
+              "deleted_logic": "Deleted logic", "rewrite": "Rewrite", "no_change": "No sec.\\ change",
               "other": "Other"}
 TAGS = ("wrong_target", "bad_return_value", "dropped_init")
 
@@ -142,6 +142,7 @@ def coding_stats(tag, rows):
             s["agree-v2-match"] = sum(r["code_a"].strip() == r["llm_v2"].strip() for r in agree)
         ib = sum(1 for x, y in zip(a_, b_) if x != y and "incomplete_bound" in (x, y))
         s["agree-incomplete-disagree"] = ib
+        s["agree-disagree"] = sum(x != y for x, y in zip(a_, b_))
     for code in CODE_ORDER:
         sel = [c for c in cases if c["final"] == code]
         s[f"code-{code}"] = sum(c["n"] for c in sel)
